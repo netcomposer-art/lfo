@@ -14,6 +14,7 @@ import {
   LFO_GRIDS,
   LFO_WAVES,
   type LfoWave,
+  lfoRange,
   lfoValue,
   waveAt,
 } from "@netcomposer/nc-notes";
@@ -125,6 +126,7 @@ interface RowEls {
   row: HTMLElement;
   waveName: HTMLElement;
   value: HTMLElement;
+  range: HTMLElement;
   used: HTMLElement;
   canvas: HTMLCanvasElement;
   rate: HTMLElement;
@@ -217,8 +219,61 @@ function row(i: number): RowEls {
   for (const g of LFO_GRIDS) grid.append(h("option", { value: g.value }, g.label));
   grid.value = l.grid;
   grid.addEventListener("change", () => setLfo(i, { grid: grid.value }, false));
+  // Amount and Offset (Peter, 2026-12-02, "Global LFOs — Amount and Offset", approved): every instrument gets
+  // offset + amount × wave, held to −1…1.
+  const pctText = (v: number) => `${Math.round(v * 100)}%`;
+  const signedPct = (v: number) =>
+    `${v > 0.004 ? "+" : v < -0.004 ? "−" : ""}${Math.abs(Math.round(v * 100))}%`;
+  const shapeSlider = (
+    key: "amount" | "offset",
+    label: string,
+    hint: string,
+    min: number,
+    value: number,
+    format: (v: number) => string,
+  ) => {
+    const fill = (v: number) =>
+      key === "amount" ? `${(v * 100).toFixed(2)}%` : `${(((v + 1) / 2) * 100).toFixed(2)}%`;
+    const s = createSlider({
+      id: `lfo-${i + 1}-${key}`,
+      label: `LFO ${i + 1} ${label.toLowerCase()}`,
+      min,
+      max: 1,
+      step: 0.01,
+      value,
+      format,
+      onInput: (v) => {
+        const snapped = key === "offset" && Math.abs(v) < 0.02 ? 0 : v;
+        s.el.style.setProperty("--lfo-p", fill(snapped));
+        setLfo(i, { [key]: snapped }, false);
+      },
+    });
+    s.el.classList.add("lfo-slider", `lfo-${key}`);
+    s.el.style.setProperty("--lfo-p", fill(value));
+    return h(
+      "div",
+      { class: "lfo-shape-one" },
+      h("span", { class: "lfo-shape-label" }, label),
+      s.el,
+      h("span", { class: "lfo-sub lfo-shape-hint" }, hint),
+    );
+  };
+  const shape = h(
+    "div",
+    { class: "lfo-shape" },
+    shapeSlider(
+      "amount",
+      "Amount",
+      "How far it swings, for every instrument",
+      0,
+      l.amount ?? 1,
+      pctText,
+    ),
+    shapeSlider("offset", "Offset", "Where it swings around", -1, l.offset ?? 0, signedPct),
+  );
   const waveName = h("span", { class: "lfo-sub" });
   const value = h("span", { class: "lfo-value" });
+  const range = h("span", { class: "lfo-range" });
   const used = h("span", { class: "lfo-used-list" });
   const canvas = h("canvas", { class: "lfo-live", "aria-hidden": "true" });
   const rate = h("div", { class: "lfo-rate" }, modes, slider.el);
@@ -229,11 +284,19 @@ function row(i: number): RowEls {
     waves,
     rate,
     grid,
-    h("div", { class: "lfo-now" }, h("span", { class: "lfo-sub" }, "now"), value),
+    h(
+      "div",
+      { class: "lfo-now" },
+      h("span", { class: "lfo-sub" }, "now"),
+      value,
+      h("span", { class: "lfo-sub lfo-range-label" }, "range"),
+      range,
+    ),
+    shape,
     h("span", { class: "lfo-sub lfo-used-label" }, "Used by"),
     h("div", { class: "lfo-used" }, used, canvas),
   );
-  return { row: el, waveName, value, used, canvas, rate };
+  return { row: el, waveName, value, range, used, canvas, rate };
 }
 
 function paintRow(i: number): void {
@@ -241,6 +304,9 @@ function paintRow(i: number): void {
   if (!r) return;
   const l = lfos.lfos[i];
   r.waveName.textContent = LFO_WAVES.find((w) => w.id === l.wave)?.label ?? "";
+  const [lo, hi] = lfoRange(l);
+  const sig = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}`;
+  r.range.textContent = `${sig(lo)} … ${sig(hi)}`;
 }
 
 function paintUsers(): void {
@@ -279,7 +345,7 @@ function clockNow(): { beat: number; seconds: number; bpm: number; running: bool
   if (t?.running) return { beat: t.beatAt(sharedNow()), seconds, bpm, running: true };
   return { beat: (performance.now() / 1000) * (bpm / 60), seconds, bpm, running: false };
 }
-let colors: { ink: string; div: string } | null = null;
+let colors: { ink: string; div: string; sub: string; band: string } | null = null;
 function draw(): void {
   const now = clockNow();
   if (!colors) {
@@ -287,6 +353,10 @@ function draw(): void {
     colors = {
       ink: cs.getPropertyValue("--nc-ui-text").trim(),
       div: cs.getPropertyValue("--nc-ui-divider").trim(),
+      sub: cs.getPropertyValue("--nc-ui-text-sub").trim(),
+      band:
+        cs.getPropertyValue("--nc-ui-color-div-0").trim() ||
+        cs.getPropertyValue("--nc-ui-divider").trim(),
     };
   }
   const bar = Math.floor(now.beat / 4) + 1;
@@ -307,24 +377,44 @@ function draw(): void {
     if (!g || !colors) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, hh);
+    const yOf = (v: number) => hh / 2 - v * (hh / 2 - 2);
+    const shaped = (l.amount ?? 1) !== 1 || (l.offset ?? 0) !== 0;
+    // The range it can reach (shaded), when Amount or Offset narrow or move it.
+    if (shaped) {
+      const [lo, hi] = lfoRange(l);
+      g.fillStyle = colors.band;
+      g.fillRect(0, yOf(hi), w, Math.max(1, yOf(lo) - yOf(hi)));
+    }
     g.fillStyle = colors.div;
     g.fillRect(0, Math.round(hh / 2), w, 1);
     const span = windowFor(l.mode, l.hz, l.syncBeats);
     const head = 0.62;
+    const at = (x: number) => {
+      const d = (x / w - head) * span;
+      return l.mode === "sync"
+        ? { beat: now.beat + d, seconds: now.seconds + (d * 60) / now.bpm, bpm: now.bpm }
+        : { beat: now.beat + (d * now.bpm) / 60, seconds: now.seconds + d, bpm: now.bpm };
+    };
+    const trace = (lfo: GlobalLfo) => {
+      g.beginPath();
+      for (let x = 0; x <= w; x += 2) {
+        const y = yOf(lfoValue(lfo, i, at(x)));
+        if (x === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.stroke();
+    };
+    // The full-swing shape, dashed, under what every instrument gets.
+    if (shaped) {
+      g.strokeStyle = colors.sub;
+      g.lineWidth = 1;
+      g.setLineDash([3, 4]);
+      trace({ ...l, amount: 1, offset: 0 });
+      g.setLineDash([]);
+    }
     g.strokeStyle = colors.ink;
     g.lineWidth = 1.5;
-    g.beginPath();
-    for (let x = 0; x <= w; x += 2) {
-      const d = (x / w - head) * span;
-      const at =
-        l.mode === "sync"
-          ? { beat: now.beat + d, seconds: now.seconds + (d * 60) / now.bpm, bpm: now.bpm }
-          : { beat: now.beat + (d * now.bpm) / 60, seconds: now.seconds + d, bpm: now.bpm };
-      const y = hh / 2 - lfoValue(l, i, at) * (hh / 2 - 2);
-      if (x === 0) g.moveTo(x, y);
-      else g.lineTo(x, y);
-    }
-    g.stroke();
+    trace(l);
     g.fillStyle = colors.ink;
     g.fillRect(Math.round(w * head), 0, 1, hh);
   });

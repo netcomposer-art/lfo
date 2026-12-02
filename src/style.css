@@ -172,6 +172,7 @@
   color: var(--nc-ui-text);
 }
 .lfo-used-label {
+  grid-column: 1;
   align-self: center;
 }
 .lfo-used {
@@ -226,5 +227,52 @@
   }
   .lfo-waves {
     flex-wrap: wrap;
+  }
+}
+
+/* Amount and Offset (Peter, 2026-12-02): a second line under Rate and Grid. */
+.lfo-shape {
+  grid-column: 3 / span 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--nc-ui-space-64) * 3.6);
+  column-gap: var(--nc-ui-space-32);
+}
+.lfo-shape-one {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nc-ui-space-4);
+  min-width: 0;
+}
+.lfo-shape-label {
+  font-size: var(--nc-ui-font-size-3xs);
+  letter-spacing: var(--nc-ui-label-tracking);
+  text-transform: uppercase;
+  color: var(--nc-ui-text-sub);
+}
+.lfo-shape-hint {
+  font-size: var(--nc-ui-font-size-2xs);
+}
+.lfo-offset .nc-range::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    var(--nc-ui-slider-track) min(50%, var(--lfo-p, 50%)),
+    var(--nc-ui-slider-ramp-4) min(50%, var(--lfo-p, 50%)),
+    var(--nc-ui-slider-ramp-4) max(50%, var(--lfo-p, 50%)),
+    var(--nc-ui-slider-track) max(50%, var(--lfo-p, 50%))
+  );
+}
+.lfo-range-label {
+  margin-top: var(--nc-ui-space-8);
+}
+.lfo-range {
+  font-family: var(--nc-ui-font-readout);
+  font-size: var(--nc-ui-font-size-2xs);
+  color: var(--nc-ui-text);
+}
+@media (max-width: 768px) {
+  .lfo-shape {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--nc-ui-space-12);
   }
 }
