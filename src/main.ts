@@ -1,6 +1,6 @@
 import { sharedNow } from "@netcomposer/nc-clock";
 /**
- * LFO / GLOBAL MODULATORS (Peter, 2026-12-02; mockup "Global LFOs — the Studio module", approved as drawn). Four LFOs
+ * OLGA / LFO (Peter, 2026-12-02, named OLGA 2026-12-13; mockup "Global LFOs — the Studio module", approved as drawn). Four LFOs
  * for the whole Studio. Every instrument computes each one itself from these settings and the Studio's clock (nc-notes
  * lfoValue), so they are in phase everywhere with no lag. Instruments pick them in their Modulation rows as Global LFO
  * 1–4; this page shows who uses which. Saved with the Studio, not with an instrument's preset.
@@ -76,9 +76,10 @@ const header = h(
     h(
       "h1",
       { class: "nc-page-title" },
-      "LFO ",
+      // The module's name (Peter, 2026-12-13: "Name the LFO module 'Olga'"): OLGA, as VANE / Arp.
+      "OLGA ",
       h("span", { class: "nc-page-sep" }, "/"),
-      " GLOBAL MODULATORS ",
+      " LFO ",
       h("span", { class: "nc-page-sep" }, "/"),
       " ",
       h("span", { class: "nc-mono" }, "01"),
