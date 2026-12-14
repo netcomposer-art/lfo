@@ -28,7 +28,7 @@ writeFileSync(
   join(out, "BUILD.txt"),
   [
     "app: OLGA LFO",
-    "repo: netcomposer-art/lfo",
+    "repo: netcomposer-art/olga",
     `commit: ${git("rev-parse", "HEAD")}${dirty ? " (with uncommitted changes)" : ""}`,
     `built: ${new Date().toISOString()}`,
     "base: /lfo/",

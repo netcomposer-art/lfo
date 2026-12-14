@@ -31,4 +31,4 @@ pnpm build:site    # dist/ + BUILD.txt for netcomposer.art (tools/pull-app.mjs l
 
 ## Where to ask
 
-Open an issue on netcomposer-art/lfo. Peter Semmelhack decides product, sound and design questions.
+Open an issue on netcomposer-art/olga. Peter Semmelhack decides product, sound and design questions.
