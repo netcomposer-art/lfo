@@ -1,4 +1,4 @@
-// Builds LFO Global modulators for netcomposer.art/lfo/ (one origin with the Studio and the instruments).
+// Builds OLGA LFO for netcomposer.art/lfo/ (one origin with the Studio and the instruments).
 // Output: dist, plus BUILD.txt saying which commit it is. The netcomposer.art repo copies that folder to vane/
 // (node tools/pull-app.mjs lfo --from <this clone>).
 // Usage: pnpm build:site  (or: node scripts/build-site.mjs). Needs node_modules installed.
@@ -27,7 +27,7 @@ const dirty = git("status", "--porcelain", "--untracked-files=no") !== "";
 writeFileSync(
   join(out, "BUILD.txt"),
   [
-    "app: LFO Global modulators",
+    "app: OLGA LFO",
     "repo: netcomposer-art/lfo",
     `commit: ${git("rev-parse", "HEAD")}${dirty ? " (with uncommitted changes)" : ""}`,
     `built: ${new Date().toISOString()}`,

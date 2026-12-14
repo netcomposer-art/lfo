@@ -4,7 +4,7 @@ For AI agents (and people) working in this repo. The spec is `specs/global-lfo.m
 
 ## What this is
 
-LFO / GLOBAL MODULATORS: the NetComposer Studio's four Global LFOs (Peter, 2026-12-02; working name). Each has a
+OLGA / LFO (named OLGA by Peter, 2026-12-13; was LFO / GLOBAL MODULATORS): the NetComposer Studio's four Global LFOs (Peter, 2026-12-02). Each has a
 waveform, a Rate in Hz or Sync, and a Grid. The Studio holds and saves them (nc-studio `global-lfos.ts`); every
 instrument computes them itself with nc-notes `lfoValue`, so they are in phase everywhere. This page edits them and
 shows who uses which. It makes no sound and has no Mix strip. Served at https://netcomposer.art/lfo/ and inside
