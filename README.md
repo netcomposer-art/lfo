@@ -1,3 +1,5 @@
+> **Moved.** This code now lives in [netcomposer-art/triki](https://github.com/netcomposer-art/triki/tree/main/apps/olga) (`apps/olga`). This repository is archived (read-only) and kept for its history.
+
 # OLGA
 
 OLGA, the TRIKI Studio's Global LFOs: four LFOs (waveform, Rate in Hz or Sync, Grid) that every instrument in the
